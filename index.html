@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReCharge — Stock Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1110;--bg2:#181c1a;--bg3:#1f2421;
+  --line:rgba(255,255,255,0.07);--line2:rgba(255,255,255,0.12);
+  --green:#3ddc84;--green-bg:rgba(61,220,132,0.08);
+  --blue:#60a5fa;--blue-bg:rgba(96,165,250,0.08);
+  --white:#f0efea;--gray:#8a8f89;--gray2:#555a54;
+  --red:#f87171;--red-bg:rgba(248,113,113,0.08);
+  --r:12px;--r-sm:8px;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Syne',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--white);min-height:100vh;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:2px}
+
+.shell{max-width:430px;margin:0 auto;padding:16px 16px 48px}
+
+/* svg icon helper */
+.ic{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.ic svg{display:block}
+
+/* header */
+.header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;background:var(--green);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.header-text{flex:1}
+.header-title{font-size:18px;font-weight:800;letter-spacing:-0.5px;color:var(--white)}
+.header-sub{font-size:11px;color:var(--gray);margin-top:1px;font-family:var(--mono)}
+.header-date{font-size:11px;color:var(--gray);font-family:var(--mono);text-align:right;line-height:1.6}
+.header-date span{display:block;font-size:13px;font-weight:500;color:var(--white)}
+
+/* section label */
+.sec-label{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--gray2);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* cards */
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px 12px;position:relative;overflow:hidden;transition:border-color 0.15s}
+.card:hover{border-color:var(--line2)}
+.card-accent{position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--r) var(--r) 0 0}
+.ca-green{background:var(--green)}.ca-blue{background:var(--blue)}
+.card-icon{width:28px;height:28px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.ci-green{background:var(--green-bg)}.ci-blue{background:var(--blue-bg)}
+.card-val{font-size:26px;font-weight:800;letter-spacing:-1.5px;line-height:1;font-family:var(--mono)}
+.cv-green{color:var(--green)}.cv-blue{color:var(--blue)}
+.card-lbl{font-size:10px;color:var(--gray);margin-top:4px;line-height:1.3}
+.card-mini-row{display:flex;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cmini{flex:1}
+.cmini-lbl{font-size:9px;color:var(--gray2);margin-bottom:2px}
+.cmini-val{font-size:12px;font-weight:600;font-family:var(--mono)}
+
+/* chart */
+.chart-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:20px}
+.chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.chart-title{font-size:13px;font-weight:700;color:var(--white);display:flex;align-items:center;gap:7px}
+.tabs{display:flex;gap:3px}
+.tab{font-size:10px;padding:4px 9px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--gray);cursor:pointer;font-family:var(--sans);font-weight:600;transition:all 0.12s}
+.tab.on{background:var(--green);color:#0f1110;border-color:var(--green)}
+.bar-scroll{overflow-x:auto;padding-bottom:4px}
+.bar-inner{display:flex;align-items:flex-end;gap:6px;height:100px;min-width:100%}
+.bg{flex:1;min-width:28px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bpair{display:flex;gap:2px;align-items:flex-end;justify-content:center;width:100%}
+.b{border-radius:3px 3px 0 0;transition:height 0.3s ease}
+.b-in{background:var(--green);width:11px;opacity:0.9}
+.b-out{background:var(--blue);width:11px;opacity:0.9}
+.blbl{font-size:9px;color:var(--gray2);white-space:nowrap;font-family:var(--mono)}
+.chart-legend{display:flex;gap:16px;justify-content:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray)}
+.leg-dot{width:8px;height:8px;border-radius:2px}
+.empty-chart{height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.empty-chart span{font-size:11px;color:var(--gray2)}
+
+/* action buttons */
+.action-row{display:flex;gap:8px;margin-bottom:20px}
+.btn{flex:1;padding:13px 10px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg2);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--sans);transition:all 0.14s;position:relative;overflow:hidden}
+.btn:active{transform:scale(0.97)}
+.btn-in{background:var(--green-bg);border-color:rgba(61,220,132,0.2);color:var(--green)}
+.btn-in:hover{background:rgba(61,220,132,0.14);border-color:rgba(61,220,132,0.35)}
+.btn-out{background:var(--blue-bg);border-color:rgba(96,165,250,0.2);color:var(--blue)}
+.btn-out:hover{background:rgba(96,165,250,0.14);border-color:rgba(96,165,250,0.35)}
+.btn-badge{position:absolute;top:7px;right:7px;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(96,165,250,0.15);color:var(--blue);font-weight:700;letter-spacing:0.5px}
+
+/* history */
+.hist-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.hist-head{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--white);display:flex;align-items:center;gap:7px}
+.hrow{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);gap:12px;transition:background 0.1s}
+.hrow:last-child{border-bottom:none}
+.hrow:hover{background:var(--bg3)}
+.hicon{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hi-g{background:var(--green-bg)}.hi-b{background:var(--blue-bg)}
+.hinfo{flex:1;min-width:0}
+.htype{font-size:13px;font-weight:600;color:var(--white)}
+.hmeta{font-size:10px;color:var(--gray);margin-top:3px;font-family:var(--mono);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hmid{background:var(--bg3);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;font-size:10px;color:var(--gray);font-family:var(--mono)}
+.hamt{text-align:right;flex-shrink:0}
+.hnum{font-size:14px;font-weight:700;font-family:var(--mono)}
+.hn-g{color:var(--green)}.hn-b{color:var(--blue)}
+.hsub{font-size:10px;color:var(--gray2);margin-top:2px}
+.empty-hist{padding:32px 16px;text-align:center;font-size:11px;color:var(--gray2);display:flex;flex-direction:column;align-items:center;gap:8px}
+
+/* modal */
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);z-index:300;align-items:flex-end;justify-content:center}
+.backdrop.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r) var(--r) 0 0;padding:20px 20px 36px;width:100%;max-width:430px;max-height:92vh;overflow-y:auto;animation:up 0.2s cubic-bezier(0.34,1.2,0.64,1)}
+@keyframes up{from{transform:translateY(32px);opacity:0}to{transform:translateY(0);opacity:1}}
+.handle{width:32px;height:3px;background:var(--line2);border-radius:2px;margin:0 auto 18px}
+.modal-title{font-size:16px;font-weight:800;color:var(--white);margin-bottom:16px;letter-spacing:-0.3px;display:flex;align-items:center;gap:9px}
+.field{margin-bottom:12px}
+.field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--gray2);display:block;margin-bottom:6px}
+.field input{width:100%;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line2);background:var(--bg3);color:var(--white);font-size:14px;font-weight:500;font-family:var(--mono);outline:none;transition:border-color 0.15s}
+.field input:focus{border-color:var(--green)}
+.mrow{display:flex;gap:8px;margin-top:16px}
+.mrow button{flex:1;padding:12px;border-radius:var(--r-sm);font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--line2);font-family:var(--sans);transition:all 0.12s}
+.mrow button:active{transform:scale(0.97)}
+.m-cancel{background:var(--bg3);color:var(--gray)}
+.m-save{color:#0f1110;border:none}
+
+/* scan ui */
+.hint{font-size:11px;color:var(--gray);line-height:1.6;margin-bottom:12px;padding:10px 12px;background:var(--bg3);border-radius:var(--r-sm);border-left:2px solid var(--blue)}
+.upzone{border:1.5px dashed var(--line2);border-radius:var(--r-sm);padding:22px 12px;text-align:center;cursor:pointer;background:var(--bg3);transition:border-color 0.15s,background 0.15s;margin-bottom:12px;position:relative}
+.upzone:hover{border-color:var(--blue);background:rgba(96,165,250,0.05)}
+.upzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upzone p{font-size:12px;color:var(--gray);line-height:1.5;margin-top:8px}
+.upzone p b{color:var(--blue);font-weight:600}
+.imgprev{width:100%;max-height:130px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--line2);margin-bottom:10px;display:none;background:var(--bg3)}
+.imgprev.show{display:block}
+.retake{width:100%;padding:8px;border-radius:var(--r-sm);border:1px dashed var(--line2);background:transparent;color:var(--gray);font-size:11px;font-weight:600;font-family:var(--sans);cursor:pointer;display:none;align-items:center;justify-content:center;gap:5px;margin-bottom:12px;transition:border-color 0.15s,color 0.15s}
+.retake:hover{border-color:var(--blue);color:var(--blue)}
+.retake.show{display:flex}
+.scanning{display:none;align-items:center;gap:9px;padding:10px 12px;background:var(--bg3);border-radius:var(--r-sm);margin-bottom:12px;font-size:12px;color:var(--gray)}
+.scanning.show{display:flex}
+.spin{animation:spin 0.8s linear infinite;display:inline-flex}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mid-badge{display:none;align-items:center;gap:8px;padding:10px 12px;background:var(--blue-bg);border:1px solid rgba(96,165,250,0.15);border-radius:var(--r-sm);margin-bottom:12px}
+.mid-badge.show{display:flex}
+.mid-badge span{font-size:12px;color:var(--blue);font-weight:600;font-family:var(--mono)}
+.scan-box{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--r-sm);padding:12px;margin-bottom:12px;display:none}
+.scan-box.show{display:block}
+.scan-box-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--gray2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.scan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.scell{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 8px;text-align:center}
+.scell-val{font-size:22px;font-weight:700;font-family:var(--mono);letter-spacing:-1px;line-height:1;margin-bottom:4px}
+.sv-g{color:var(--green)}.sv-w{color:var(--white)}
+.scell-lbl{font-size:9px;color:var(--gray2)}
+.errmsg{font-size:11px;color:var(--red);background:var(--red-bg);border:1px solid rgba(248,113,113,0.15);padding:10px 12px;border-radius:var(--r-sm);margin-bottom:12px;display:none;align-items:flex-start;gap:7px}
+.errmsg.show{display:flex}
+.divider{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:10px;color:var(--gray2);font-weight:600;letter-spacing:0.5px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--line)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- header -->
+<div class="header">
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1110" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+  </div>
+  <div class="header-text">
+    <div class="header-title">ReCharge</div>
+    <div class="header-sub">powerbank · stock dashboard</div>
+  </div>
+  <div class="header-date">
+    <span id="tgl-now">—</span>
+    <span style="font-size:10px">hari ini</span>
+  </div>
+</div>
+
+<!-- stat cards -->
+<div class="sec-label">Ringkasan stok</div>
+<div class="cards">
+  <div class="card">
+    <div class="card-accent ca-green"></div>
+    <div class="card-icon ci-green">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="11" rx="2"/><path d="M22 11v3"/><path d="M7 11v2"/></svg>
+    </div>
+    <div class="card-val cv-green" id="c-stok">0</div>
+    <div class="card-lbl">unit tersedia</div>
+  </div>
+  <div class="card">
+    <div class="card-accent ca-green"></div>
+    <div class="card-icon ci-green">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    </div>
+    <div class="card-val cv-green" id="c-masuk-h">0</div>
+    <div class="card-lbl">PB masuk</div>
+    <div class="card-mini-row">
+      <div class="cmini"><div class="cmini-lbl">hari ini</div><div class="cmini-val cv-green" id="c-mh">0</div></div>
+      <div class="cmini"><div class="cmini-lbl">bulan ini</div><div class="cmini-val cv-green" id="c-mb">0</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-accent ca-blue"></div>
+    <div class="card-icon ci-blue">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </div>
+    <div class="card-val cv-blue" id="c-keluar-h">0</div>
+    <div class="card-lbl">PB keluar</div>
+    <div class="card-mini-row">
+      <div class="cmini"><div class="cmini-lbl">hari ini</div><div class="cmini-val cv-blue" id="c-kh">0</div></div>
+      <div class="cmini"><div class="cmini-lbl">bulan ini</div><div class="cmini-val cv-blue" id="c-kb">0</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- chart -->
+<div class="sec-label">Tren transaksi</div>
+<div class="chart-card">
+  <div class="chart-head">
+    <div class="chart-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg>
+      Masuk vs Keluar
+    </div>
+    <div class="tabs">
+      <button class="tab on" onclick="switchView('hari',this)">Hari</button>
+      <button class="tab" onclick="switchView('minggu',this)">Minggu</button>
+      <button class="tab" onclick="switchView('bulan',this)">Bulan</button>
+    </div>
+  </div>
+  <div class="bar-scroll"><div id="bar-area"></div></div>
+  <div class="chart-legend">
+    <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>Masuk</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--blue)"></div>Keluar</div>
+  </div>
+</div>
+
+<!-- action buttons -->
+<div class="sec-label">Aksi cepat</div>
+<div class="action-row">
+  <button class="btn btn-in" onclick="bukaModal('masuk')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    PB Masuk
+  </button>
+  <button class="btn btn-out" onclick="bukaModal('keluar')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    PB Keluar
+    <span class="btn-badge">AI SCAN</span>
+  </button>
+</div>
+
+<!-- history -->
+<div class="sec-label">Riwayat transaksi</div>
+<div class="hist-card">
+  <div class="hist-head">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+    Semua transaksi
+  </div>
+  <div id="hist-list"></div>
+</div>
+
+</div><!-- /shell -->
+
+<!-- MODAL MASUK -->
+<div class="backdrop" id="modal-masuk">
+  <div class="modal">
+    <div class="handle"></div>
+    <div class="modal-title">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      Tambah PB Masuk
+    </div>
+    <div class="field"><label>Tanggal</label><input type="date" id="f-tgl-masuk"></div>
+    <div class="field"><label>Jumlah unit</label><input type="number" id="f-jml-masuk" min="1" value="1"></div>
+    <div class="mrow">
+      <button class="m-cancel" onclick="tutupModal('masuk')">Batal</button>
+      <button class="m-save" style="background:var(--green)" onclick="simpan('masuk')">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KELUAR -->
+<div class="backdrop" id="modal-keluar">
+  <div class="modal">
+    <div class="handle"></div>
+    <div class="modal-title">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      Catat PB Keluar
+    </div>
+
+    <div class="field"><label>Tanggal</label><input type="date" id="f-tgl-keluar"></div>
+
+    <div class="hint">📸 Upload foto layar mesin — AI akan baca <strong>Machine ID</strong> dan hitung PB di slot secara otomatis.</div>
+
+    <div class="upzone" id="upzone">
+      <input type="file" accept="image/*" capture="environment" id="photo-input" onchange="handlePhoto(event)">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <p>Tap untuk foto layar mesin<br><b>Pastikan Slot Status terlihat</b></p>
+    </div>
+
+    <img id="imgprev" class="imgprev" alt="preview foto mesin">
+
+    <button class="retake" id="retake-btn" onclick="retakePhoto()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/></svg>
+      Foto ulang
+    </button>
+
+    <div class="scanning" id="scanning">
+      <span class="spin">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray)" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      </span>
+      Sedang membaca dengan AI…
+    </div>
+
+    <div class="errmsg" id="errmsg">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span id="err-text"></span>
+    </div>
+
+    <div class="mid-badge" id="mid-badge">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      <span id="mid-text">—</span>
+    </div>
+
+    <div class="scan-box" id="scan-box">
+      <div class="scan-box-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Hasil scan slot status
+      </div>
+      <div class="scan-grid">
+        <div class="scell"><div class="scell-val sv-g" id="s-occ">—</div><div class="scell-lbl">terisi (ada PB)</div></div>
+        <div class="scell"><div class="scell-val sv-w" id="s-emp">—</div><div class="scell-lbl">kosong</div></div>
+        <div class="scell"><div class="scell-val sv-w" id="s-tot">—</div><div class="scell-lbl">total slot</div></div>
+      </div>
+    </div>
+
+    <div class="divider">atau isi manual</div>
+
+    <div class="field"><label>Jumlah unit keluar</label><input type="number" id="f-jml-keluar" min="1" value="1"></div>
+
+    <div class="mrow">
+      <button class="m-cancel" onclick="tutupModal('keluar')">Batal</button>
+      <button class="m-save" style="background:var(--blue)" onclick="simpan('keluar')">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const today=new Date();
+document.getElementById('tgl-now').textContent=today.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+document.getElementById('f-tgl-masuk').value=today.toISOString().split('T')[0];
+document.getElementById('f-tgl-keluar').value=today.toISOString().split('T')[0];
+
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+let state={stok:0,masukHari:0,masukBulan:0,keluarHari:0,keluarBulan:0};
+let riwayat=[];
+let viewMode='hari';
+let lastMachineId=null;
+
+let hD={labels:['Sen','Sel','Rab','Kam','Jum','Sab','Min'],masuk:Array(7).fill(0),keluar:Array(7).fill(0)};
+let mD={labels:['Mg 1','Mg 2','Mg 3','Mg 4'],masuk:Array(4).fill(0),keluar:Array(4).fill(0)};
+let bD={labels:BLN.slice(),masuk:Array(12).fill(0),keluar:Array(12).fill(0)};
+
+function renderCards(){
+  document.getElementById('c-stok').textContent=state.stok;
+  document.getElementById('c-masuk-h').textContent=state.masukHari;
+  document.getElementById('c-mh').textContent=state.masukHari;
+  document.getElementById('c-mb').textContent=state.masukBulan;
+  document.getElementById('c-keluar-h').textContent=state.keluarHari;
+  document.getElementById('c-kh').textContent=state.keluarHari;
+  document.getElementById('c-kb').textContent=state.keluarBulan;
+}
+
+function renderBars(){
+  const d=viewMode==='hari'?hD:viewMode==='minggu'?mD:bD;
+  const max=Math.max(...d.masuk,...d.keluar,1);
+  const H=90;
+  const has=d.masuk.some(v=>v>0)||d.keluar.some(v=>v>0);
+  if(!has){
+    document.getElementById('bar-area').innerHTML='<div class="empty-chart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--bg3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg><span>Belum ada data</span></div>';
+    return;
+  }
+  document.getElementById('bar-area').innerHTML='<div class="bar-inner">'+d.labels.map((l,i)=>`<div class="bg"><div class="bpair"><div class="b b-in" style="height:${Math.max(2,Math.round(d.masuk[i]/max*H))}px" title="Masuk:${d.masuk[i]}"></div><div class="b b-out" style="height:${Math.max(2,Math.round(d.keluar[i]/max*H))}px" title="Keluar:${d.keluar[i]}"></div></div><div class="blbl">${l}</div></div>`).join('')+'</div>';
+}
+
+function renderRiwayat(){
+  const el=document.getElementById('hist-list');
+  if(!riwayat.length){
+    el.innerHTML='<div class="empty-hist"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--bg3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Belum ada transaksi</div>';
+    return;
+  }
+  const arrowDown='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
+  const arrowUp='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  el.innerHTML=riwayat.map(r=>`
+    <div class="hrow">
+      <div class="hicon ${r.tipe==='masuk'?'hi-g':'hi-b'}">${r.tipe==='masuk'?arrowDown:arrowUp}</div>
+      <div class="hinfo">
+        <div class="htype">PB ${r.tipe==='masuk'?'Masuk':'Keluar'}</div>
+        <div class="hmeta">${r.tgl}${r.machineId?'<span class="hmid">'+r.machineId+'</span>':''}</div>
+      </div>
+      <div class="hamt">
+        <div class="hnum ${r.tipe==='masuk'?'hn-g':'hn-b'}">${r.tipe==='masuk'?'+':'-'}${r.jml}</div>
+        <div class="hsub">unit</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function switchView(mode,el){
+  viewMode=mode;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderBars();
+}
+
+function bukaModal(t){
+  if(t==='keluar')resetScan();
+  document.getElementById('modal-'+t).classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function tutupModal(t){
+  document.getElementById('modal-'+t).classList.remove('open');
+  document.body.style.overflow='';
+  if(t==='keluar')resetScan();
+}
+
+function resetScan(){
+  lastMachineId=null;
+  ['imgprev','scanning','scan-box','mid-badge','errmsg','retake-btn'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById('upzone').style.display='';
+  document.getElementById('f-jml-keluar').value=1;
+  document.getElementById('photo-input').value='';
+}
+
+function retakePhoto(){resetScan()}
+
+async function handlePhoto(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    const b64=ev.target.result.split(',')[1];
+    const mt=file.type||'image/jpeg';
+    const prev=document.getElementById('imgprev');
+    prev.src=ev.target.result;prev.classList.add('show');
+    document.getElementById('upzone').style.display='none';
+    document.getElementById('retake-btn').classList.add('show');
+    document.getElementById('scanning').classList.add('show');
+    ['scan-box','mid-badge','errmsg'].forEach(id=>document.getElementById(id).classList.remove('show'));
+    try{
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:500,
+          messages:[{role:'user',content:[
+            {type:'image',source:{type:'base64',media_type:mt,data:b64}},
+            {type:'text',text:`Analisa foto layar mesin powerbank rental. Ekstrak:
+1. Machine ID (teks "Machine ID", "nas_", atau kode mesin di bagian atas)
+2. Jumlah slot TERISI (ada PB ID — bukan "empty")
+3. Jumlah slot KOSONG ("empty")
+4. Total slot
+Balas HANYA JSON: {"machineId":"xxx","occupied":0,"empty":0,"total":0}
+Jika Machine ID tidak ada isi "unknown". Pastikan occupied+empty=total.`}
+          ]}]
+        })
+      });
+      document.getElementById('scanning').classList.remove('show');
+      const data=await res.json();
+      const txt=(data.content||[]).map(c=>c.text||'').join('');
+      let parsed;
+      try{parsed=JSON.parse(txt.replace(/```json|```/g,'').trim())}
+      catch(err){throw new Error('Gagal baca hasil AI. Coba foto lebih jelas.')}
+      const{machineId,occupied,empty,total}=parsed;
+      if(machineId&&machineId!=='unknown'&&machineId!=='-'&&machineId!==''){
+        lastMachineId=machineId;
+        document.getElementById('mid-text').textContent=machineId;
+        document.getElementById('mid-badge').classList.add('show');
+      }
+      document.getElementById('s-occ').textContent=occupied;
+      document.getElementById('s-emp').textContent=empty;
+      document.getElementById('s-tot').textContent=total;
+      document.getElementById('scan-box').classList.add('show');
+      document.getElementById('f-jml-keluar').value=Math.max(1,occupied);
+    }catch(err){
+      document.getElementById('scanning').classList.remove('show');
+      document.getElementById('err-text').textContent=err.message||'Terjadi kesalahan.';
+      document.getElementById('errmsg').classList.add('show');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function simpan(tipe){
+  const jml=Math.max(1,parseInt(document.getElementById('f-jml-'+tipe).value)||1);
+  const tv=document.getElementById('f-tgl-'+tipe).value;
+  const tf=tv.split('-').reverse().join('/').slice(0,8);
+  const td=new Date(tv);
+  const ti=td.getDay()===0?6:td.getDay()-1;
+  const wi=Math.min(3,Math.floor((td.getDate()-1)/7));
+  const mi=td.getMonth();
+  const isToday=tv===today.toISOString().split('T')[0];
+  const isMonth=td.getMonth()===today.getMonth()&&td.getFullYear()===today.getFullYear();
+  if(tipe==='masuk'){
+    state.stok+=jml;
+    if(isToday)state.masukHari+=jml;
+    if(isMonth)state.masukBulan+=jml;
+    hD.masuk[ti]+=jml;mD.masuk[wi]+=jml;bD.masuk[mi]+=jml;
+    riwayat.unshift({tipe,tgl:tf,jml,machineId:null});
+  }else{
+    state.stok=Math.max(0,state.stok-jml);
+    if(isToday)state.keluarHari+=jml;
+    if(isMonth)state.keluarBulan+=jml;
+    hD.keluar[ti]+=jml;mD.keluar[wi]+=jml;bD.keluar[mi]+=jml;
+    riwayat.unshift({tipe,tgl:tf,jml,machineId:lastMachineId});
+  }
+  renderCards();renderBars();renderRiwayat();
+  tutupModal(tipe);
+}
+
+['masuk','keluar'].forEach(t=>{
+  document.getElementById('modal-'+t).addEventListener('click',e=>{
+    if(e.target===document.getElementById('modal-'+t))tutupModal(t);
+  });
+});
+
+renderCards();renderBars();renderRiwayat();
+</script>
+</body>
+</html>
