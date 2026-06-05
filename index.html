@@ -110,6 +110,19 @@ body{font-family:var(--sans);background:var(--bg);color:var(--white);min-height:
 .hsub{font-size:10px;color:var(--gray2);margin-top:2px}
 .empty-hist{padding:32px 16px;text-align:center;font-size:11px;color:var(--gray2);display:flex;flex-direction:column;align-items:center;gap:8px}
 
+/* delete button on history row */
+.hdel{width:30px;height:30px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;color:var(--gray2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s}
+.hdel:hover{background:var(--red-bg);border-color:rgba(248,113,113,0.25);color:var(--red)}
+.hrow{position:relative}
+
+/* confirm delete toast */
+.del-confirm{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;gap:12px;z-index:500;box-shadow:0 8px 32px rgba(0,0,0,0.5);animation:up 0.18s ease;max-width:360px;width:calc(100% - 32px)}
+.del-confirm.hide{display:none}
+.del-confirm-text{flex:1;font-size:12px;color:var(--white);line-height:1.4}
+.del-confirm-text b{color:var(--red)}
+.del-yes{padding:7px 14px;border-radius:var(--r-sm);background:var(--red-bg);border:1px solid rgba(248,113,113,0.3);color:var(--red);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--sans);white-space:nowrap}
+.del-no{padding:7px 14px;border-radius:var(--r-sm);background:var(--bg3);border:1px solid var(--line2);color:var(--gray);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--sans);white-space:nowrap}
+
 /* modal */
 .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);z-index:300;align-items:flex-end;justify-content:center}
 .backdrop.open{display:flex}
@@ -175,6 +188,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--white);min-height:
   <div class="header-date">
     <span id="tgl-now">—</span>
     <span style="font-size:10px">hari ini</span>
+    <button onclick="resetAllData()" title="Reset semua data" style="margin-top:6px;background:transparent;border:1px solid var(--line2);border-radius:4px;color:var(--gray2);font-size:9px;padding:2px 6px;cursor:pointer;font-family:var(--mono);display:block;width:100%">↺ reset</button>
   </div>
 </div>
 
@@ -261,6 +275,13 @@ body{font-family:var(--sans);background:var(--bg);color:var(--white);min-height:
 </div>
 
 </div><!-- /shell -->
+
+<!-- DELETE CONFIRM TOAST -->
+<div class="del-confirm hide" id="del-confirm">
+  <div class="del-confirm-text">Hapus transaksi <b id="del-desc">ini</b>?</div>
+  <button class="del-no" onclick="batalHapus()">Batal</button>
+  <button class="del-yes" onclick="konfirmasiHapus()">Hapus</button>
+</div>
 
 <!-- MODAL MASUK -->
 <div class="backdrop" id="modal-masuk">
@@ -352,14 +373,53 @@ document.getElementById('f-tgl-masuk').value=today.toISOString().split('T')[0];
 document.getElementById('f-tgl-keluar').value=today.toISOString().split('T')[0];
 
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-let state={stok:0,masukHari:0,masukBulan:0,keluarHari:0,keluarBulan:0};
-let riwayat=[];
 let viewMode='hari';
 let lastMachineId=null;
 
-let hD={labels:['Sen','Sel','Rab','Kam','Jum','Sab','Min'],masuk:Array(7).fill(0),keluar:Array(7).fill(0)};
-let mD={labels:['Mg 1','Mg 2','Mg 3','Mg 4'],masuk:Array(4).fill(0),keluar:Array(4).fill(0)};
-let bD={labels:BLN.slice(),masuk:Array(12).fill(0),keluar:Array(12).fill(0)};
+// ── LOAD dari localStorage (atau pakai default jika belum ada) ──
+function loadData(){
+  try{
+    const saved=localStorage.getItem('recharge_data');
+    if(saved){
+      const d=JSON.parse(saved);
+      return d;
+    }
+  }catch(e){}
+  return null;
+}
+
+function getDefaultData(){
+  return {
+    state:{stok:0,masukHari:0,masukBulan:0,keluarHari:0,keluarBulan:0},
+    riwayat:[],
+    hD:{labels:['Sen','Sel','Rab','Kam','Jum','Sab','Min'],masuk:Array(7).fill(0),keluar:Array(7).fill(0)},
+    mD:{labels:['Mg 1','Mg 2','Mg 3','Mg 4'],masuk:Array(4).fill(0),keluar:Array(4).fill(0)},
+    bD:{labels:BLN.slice(),masuk:Array(12).fill(0),keluar:Array(12).fill(0)}
+  };
+}
+
+const saved=loadData();
+const def=getDefaultData();
+let state   = saved&&saved.state   ? saved.state   : def.state;
+let riwayat = saved&&saved.riwayat ? saved.riwayat : def.riwayat;
+let hD      = saved&&saved.hD      ? saved.hD      : def.hD;
+let mD      = saved&&saved.mD      ? saved.mD      : def.mD;
+let bD      = saved&&saved.bD      ? saved.bD      : def.bD;
+
+// ── SIMPAN ke localStorage setiap ada perubahan ──
+function saveData(){
+  try{
+    localStorage.setItem('recharge_data',JSON.stringify({state,riwayat,hD,mD,bD}));
+  }catch(e){console.warn('Gagal simpan data:',e);}
+}
+
+function resetAllData(){
+  if(!confirm('Yakin hapus semua data? Tindakan ini tidak bisa dibatalkan.'))return;
+  localStorage.removeItem('recharge_data');
+  const def=getDefaultData();
+  state=def.state;riwayat=def.riwayat;hD=def.hD;mD=def.mD;bD=def.bD;
+  renderCards();renderBars();renderRiwayat();
+}
 
 function renderCards(){
   document.getElementById('c-stok').textContent=state.stok;
@@ -391,8 +451,9 @@ function renderRiwayat(){
   }
   const arrowDown='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
   const arrowUp='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-  el.innerHTML=riwayat.map(r=>`
-    <div class="hrow">
+  const trashIcon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+  el.innerHTML=riwayat.map((r,i)=>`
+    <div class="hrow" id="hrow-${i}">
       <div class="hicon ${r.tipe==='masuk'?'hi-g':'hi-b'}">${r.tipe==='masuk'?arrowDown:arrowUp}</div>
       <div class="hinfo">
         <div class="htype">PB ${r.tipe==='masuk'?'Masuk':'Keluar'}</div>
@@ -402,8 +463,65 @@ function renderRiwayat(){
         <div class="hnum ${r.tipe==='masuk'?'hn-g':'hn-b'}">${r.tipe==='masuk'?'+':'-'}${r.jml}</div>
         <div class="hsub">unit</div>
       </div>
+      <button class="hdel" onclick="mintaHapus(${i})" title="Hapus transaksi ini">${trashIcon}</button>
     </div>
   `).join('');
+}
+
+// ── HAPUS TRANSAKSI ──
+let hapusIdx=null;
+let hapusTimer=null;
+
+function mintaHapus(i){
+  hapusIdx=i;
+  const r=riwayat[i];
+  document.getElementById('del-desc').textContent=`PB ${r.tipe==='masuk'?'Masuk':'Keluar'} ${r.jml} unit (${r.tgl})`;
+  document.getElementById('del-confirm').classList.remove('hide');
+  // auto dismiss after 6s
+  clearTimeout(hapusTimer);
+  hapusTimer=setTimeout(batalHapus,6000);
+}
+
+function batalHapus(){
+  clearTimeout(hapusTimer);
+  hapusIdx=null;
+  document.getElementById('del-confirm').classList.add('hide');
+}
+
+function konfirmasiHapus(){
+  clearTimeout(hapusTimer);
+  if(hapusIdx===null)return;
+  const r=riwayat[hapusIdx];
+
+  // Balik stok & statistik
+  const todayStr=today.toISOString().split('T')[0];
+  // Parse tanggal dari format dd/mm/yy
+  const parts=r.tgl.split('/');
+  const tglFull=parts.length===3?`20${parts[2]}-${parts[1]}-${parts[0]}`:'';
+  const isToday=tglFull===todayStr;
+  const td=tglFull?new Date(tglFull):null;
+  const isMonth=td&&td.getMonth()===today.getMonth()&&td.getFullYear()===today.getFullYear();
+  const ti=td?(td.getDay()===0?6:td.getDay()-1):0;
+  const wi=td?Math.min(3,Math.floor((td.getDate()-1)/7)):0;
+  const mi=td?td.getMonth():0;
+
+  if(r.tipe==='masuk'){
+    state.stok=Math.max(0,state.stok-r.jml);
+    if(isToday)state.masukHari=Math.max(0,state.masukHari-r.jml);
+    if(isMonth)state.masukBulan=Math.max(0,state.masukBulan-r.jml);
+    if(td){hD.masuk[ti]=Math.max(0,hD.masuk[ti]-r.jml);mD.masuk[wi]=Math.max(0,mD.masuk[wi]-r.jml);bD.masuk[mi]=Math.max(0,bD.masuk[mi]-r.jml);}
+  }else{
+    state.stok+=r.jml;
+    if(isToday)state.keluarHari=Math.max(0,state.keluarHari-r.jml);
+    if(isMonth)state.keluarBulan=Math.max(0,state.keluarBulan-r.jml);
+    if(td){hD.keluar[ti]=Math.max(0,hD.keluar[ti]-r.jml);mD.keluar[wi]=Math.max(0,mD.keluar[wi]-r.jml);bD.keluar[mi]=Math.max(0,bD.keluar[mi]-r.jml);}
+  }
+
+  riwayat.splice(hapusIdx,1);
+  hapusIdx=null;
+  document.getElementById('del-confirm').classList.add('hide');
+  saveData();
+  renderCards();renderBars();renderRiwayat();
 }
 
 function switchView(mode,el){
@@ -514,6 +632,7 @@ function simpan(tipe){
     hD.keluar[ti]+=jml;mD.keluar[wi]+=jml;bD.keluar[mi]+=jml;
     riwayat.unshift({tipe,tgl:tf,jml,machineId:lastMachineId});
   }
+  saveData();
   renderCards();renderBars();renderRiwayat();
   tutupModal(tipe);
 }
